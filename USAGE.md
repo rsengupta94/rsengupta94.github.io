@@ -210,6 +210,7 @@ some is pulled from `_config.yml` because other pages use the same value.
 | Email button | `_config.yml:23` (`email`) |
 | GitHub button | `_config.yml:24` (`github_url`) |
 | LinkedIn button | `_config.yml:25` (`linkedin_url`) |
+| Hugging Face button | `_config.yml` (`huggingface_url`) |
 | Resume button | `_config.yml:30` (`resume_url`) |
 | Portrait photo | `_config.yml:33` plus the file in `assets/` |
 | Logo strip | `_data/companies.yml` |
