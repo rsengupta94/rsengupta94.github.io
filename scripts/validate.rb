@@ -220,8 +220,8 @@ playbooks, playbook_slugs = check_dated('_playbooks', DATED['_playbooks'], today
 # ── playbook series ──────────────────────────────────────────────────────────
 #
 # A playbook in a series carries `series` and `part`. /playbooks/ groups by the
-# first, orders by the second, and shows the title minus its "<series>: "
-# prefix — so a gap in any of the three shows up as a visible glitch there.
+# first and orders by the second — so a gap in either shows up as a visible
+# glitch there. The title is free: the row shows it as written.
 
 series_parts = {}
 playbooks.each do |path|
@@ -234,21 +234,14 @@ playbooks.each do |path|
   if series.empty?
     unless part.nil?
       warnings << "#{rel(path)}: 'part' is set but 'series' is not — /playbooks/ " \
-                  'only shows part numbers inside a series'
+                  'only orders by part inside a series'
     end
     next
   end
 
-  unless data['title'].to_s.start_with?("#{series}: ")
-    warnings << "#{rel(path)}: title should start with \"#{series}: \" — /playbooks/ " \
-                'strips that prefix for the row, and the full title is what Google ' \
-                'and the browser tab show'
-  end
-
   unless part.is_a?(Integer) && part.positive?
     warnings << "#{rel(path)}: in series \"#{series}\" but 'part' is missing or not a " \
-                "whole number — /playbooks/ would show \"Part #{part} ·\" and sort it " \
-                'unpredictably'
+                "whole number — /playbooks/ would sort it unpredictably"
     next
   end
 

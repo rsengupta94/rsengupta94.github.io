@@ -106,8 +106,8 @@ Do not invent a new tag category without asking; a proliferation of one-off tags
 makes the index worse.
 
 **Playbooks — series.** Ask whether it belongs to a series. If so, set
-`series` and `part`, and start the title with `"<series>: "` — the template
-shows the shape. `validate.rb` checks all three.
+`series` and `part` — the template shows the shape. The title is shown as
+written, so it does not repeat the series name. `validate.rb` checks both.
 
 **Playbooks — full HTML pages.** A playbook that arrives as a complete page
 with its own styles and script goes in as `<folder>/YYYY-MM-DD-slug.html` with

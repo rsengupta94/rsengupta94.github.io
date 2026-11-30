@@ -19,12 +19,13 @@
 
 title: ""
 
-# Part of a series? Set both, and start the title with "<series>: ", e.g.
-#   series: "Classification Fine Tuning Series"
+# Part of a series? Set both, e.g.
+#   series: "Fine Tuning Series"
 #   part: 1
-#   title: "Classification Fine Tuning Series: Data Decisions"
-# /playbooks/ groups by series, orders by part, and drops the prefix in the
-# row. The full title is what Google and the browser tab show.
+#   title: "Classification Fine Tuning Part 1: Data Decisions"
+# /playbooks/ groups by series under a heading and orders by part. The row
+# shows the title as written, which is also what Google and the browser tab
+# show — so the title does not repeat the series name.
 # series: ""
 # part: 1
 

@@ -78,10 +78,10 @@ playbook". To do it by hand instead:
    still lists it, linking to a 404. `validate.rb` blocks it.
 3. Fill in `title`, `description`, `tag`. The body goes below the closing `---`.
 
-A playbook in a series also sets `series` and `part`, and its title starts with
-the series name, e.g. "Classification Fine Tuning Series: Data Decisions".
-`/playbooks/` lists each series under its own heading, parts in order, and
-shows the title without the series prefix.
+A playbook in a series also sets `series` and `part`, e.g. series "Fine Tuning
+Series", part 1, title "Classification Fine Tuning Part 1: Data Decisions".
+`/playbooks/` lists each series under its own heading, in part order, and
+shows each title as written.
 
 A playbook that arrives as a complete HTML page keeps its own design: it goes
 in as `.html` with `layout: playbook`. See `_templates/playbook.md`.

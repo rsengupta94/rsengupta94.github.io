@@ -1,8 +1,8 @@
 ---
 layout: playbook
-series: "Classification Fine Tuning Series"
+series: "Fine Tuning Series"
 part: 1
-title: "Classification Fine Tuning Series: Data Decisions"
+title: "Classification Fine Tuning Part 1: Data Decisions"
 description: >-
   Twelve data decisions to make before fine-tuning a text classifier: input,
   labels, shortcuts, cleaning, splits, length and imbalance.
@@ -88,8 +88,7 @@ body[data-pf-theme="dark"] .playbook {
 .playbook .series { font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: clamp(1rem, 3.2vw, 1.75rem); line-height: 1.1; color: var(--accent); }
 .playbook .pb-hero h1 {
   font-family: var(--font-display); font-stretch: 118%; font-weight: 800;
-  /* Sized to keep "Part 1: Data Decisions" on one line: 56px on a laptop,
-     scaling down with the screen so most phones hold it too. */
+  /* 56px on a laptop, scaling down with the screen. */
   font-size: clamp(1.5rem, 6.5vw, 3.5rem); line-height: 0.98; letter-spacing: -0.01em; margin-top: 14px;
 }
 .playbook .lead { font-size: var(--step-1); color: var(--ink-2); margin-top: 20px; }
@@ -435,8 +434,8 @@ body[data-pf-theme="dark"] .playbook {
 </style>
 
 <header class="pb-hero wrap">
-  <p class="series">Classification Fine Tuning Series</p>
-  <h1>Part 1: Data Decisions</h1>
+  <p class="series">Fine Tuning Series</p>
+  <h1>Classification Fine Tuning <span style="white-space: nowrap">Part 1:</span> Data Decisions</h1>
   <p class="lead">Before you train a model to sort text into labels, you must understand your data and make the right design decisions. This page explains each decision in plain words.</p>
   <ol class="map" aria-label="The five groups of decisions, in order">
     <li><a href="#g-a" data-nav><span class="g-letter">A</span><span class="g-name">What is the task?</span><span class="g-items">1 Input · 2 Target and task type · 3 Label set</span></a></li>

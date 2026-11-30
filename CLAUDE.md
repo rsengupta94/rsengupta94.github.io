@@ -133,11 +133,11 @@ replace, not Claude's to invent.
 
 - **Read time is computed** from word count at build time. There is no
   `read_time` field; do not add one.
-- **Playbooks in a series** carry `series` and `part`, and the title starts
-  with `"<series>: "`. `/playbooks/` groups and orders by them and strips the
-  prefix in the row. Full-page HTML playbooks use `layout: playbook`, which
-  wraps them in the site shell; their CSS must be scoped to `.playbook` (rules
-  in `_templates/playbook.md`).
+- **Playbooks in a series** carry `series` and `part`. `/playbooks/` groups
+  by series under a heading and orders by part; the row shows the title as
+  written, with no series prefix and no automatic "Part N". Full-page HTML
+  playbooks use `layout: playbook`, which wraps them in the site shell; their
+  CSS must be scoped to `.playbook` (rules in `_templates/playbook.md`).
 - **Experiment numerals are computed** from list position in
   `_data/experiments.yml`. There is no `num:` field; entries can be reordered
   freely.

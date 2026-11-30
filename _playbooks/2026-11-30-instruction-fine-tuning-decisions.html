@@ -1,0 +1,1300 @@
+---
+layout: playbook
+series: "Fine Tuning Series"
+part: 3
+title: "Instruction Fine-Tuning Decisions"
+description: >-
+  Decision levers for a typical instruction finetuning job
+tag: "Fine-Tuning"
+---
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>/* Layout: the same frame as the classification playbooks. A sticky rail lists the eight decisions in their four groups; one reading column holds a section per decision. Phones get a jump menu. Blue (s1) marks what the model learns from and the fine-tuned model; orange (s2) marks the comparison model and the items that need work. */
+.playbook {
+  /* Core theme: the portfolio's palette (css/modernist.css). ink-2 and ink-3 are
+     its text colour mixed into the page at 85% and 68%. */
+  --paper: #f3f2f2;
+  --card: #eae9e9;
+  --ink: #201e1d;
+  --ink-2: #403e3d;
+  --ink-3: #646261;
+  --rule: color-mix(in srgb, #201e1d 40%, transparent);
+  --accent: #dd2b0f;
+  --accent-soft: #fff2ef;
+  --accent-on-soft: #dd2b0f;
+  --on-accent: #ffffff;
+  --hl: #ffe45c;
+  --mark: #ffe45c;
+  --mark-ink: #141821;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --on-s1: #ffffff;
+  --on-s2: #141821;
+  --good: #0e8a3e;
+  --bad: #c9372f;
+  --warn: #9a5a00;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Archivo", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --step--2: 0.75rem;
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.375rem;
+  --step-3: 1.75rem;
+  --step-4: clamp(1.875rem, 4.2vw, 2.5rem);
+  --radius: 0;
+  --bar-h: 58px;
+}
+
+body[data-pf-theme="dark"] .playbook {
+  --paper: #1c1a19; --card: #282525; --ink: #f3f2f2; --ink-2: #d3d2d1; --ink-3: #aeadad; --rule: color-mix(in srgb, #f3f2f2 38%, transparent);
+  --accent: #ec3013; --accent-soft: #402623; --accent-on-soft: #ff6a4d; --on-accent: #ffffff; --hl: #5f5212; --mark: #f2d54a; --mark-ink: #141821;
+  --s1: #3987e5; --s2: #d95926; --on-s1: #0e1014; --on-s2: #0e1014;
+  --good: #4cc27a; --bad: #f0736b; --warn: #e3a541;
+  color-scheme: dark;
+}
+
+/* Inside the site layout: undo the site's heading defaults so the page's own
+   rules below decide, as they did when it was a standalone page. */
+.playbook h1, .playbook h2, .playbook h3, .playbook h4 { font-family: inherit; font-weight: bold; line-height: inherit; letter-spacing: normal; }
+
+.playbook * { box-sizing: border-box; }
+.playbook [hidden] { display: none !important; }
+.playbook .chart svg text, .playbook .chart svg line, .playbook .chart svg path { pointer-events: none; }
+.playbook {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.playbook a { color: var(--accent); text-underline-offset: 3px; }
+.playbook :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.playbook code, .playbook .mono { font-family: var(--font-mono); font-size: 0.9em; }
+.playbook h1, .playbook h2, .playbook h3 { text-wrap: balance; margin: 0; }
+.playbook p { margin: 0; }
+.playbook ol, .playbook ul { margin: 0; padding: 0; }
+.playbook b, .playbook strong { font-weight: 650; }
+
+/* ---------- Hero ---------- */
+.playbook .pb-hero { padding-block: 0 32px; }
+.playbook .series { font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: clamp(1rem, 3.2vw, 1.75rem); line-height: 1.1; color: var(--accent); }
+.playbook .pb-hero h1 {
+  font-family: var(--font-display); font-stretch: 118%; font-weight: 800;
+  font-size: clamp(1.5rem, 6.5vw, 3.5rem); line-height: 0.98; letter-spacing: -0.01em; margin-top: 14px;
+}
+.playbook .lead { font-size: var(--step-1); color: var(--ink-2); margin-top: 20px; }
+/* Intro diagram: one training run, with each decision marked where it acts */
+.playbook .run { margin: 36px 0 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; display: grid; gap: 16px; }
+.playbook .run-title { font-weight: 650; }
+.playbook .run-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.35fr) auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.playbook .run-col { display: grid; gap: 12px; min-width: 0; }
+.playbook .run-phase { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.playbook .run-arrow { align-self: center; justify-self: center; color: var(--ink-3); font-size: var(--step-2); line-height: 1; }
+.playbook .run-steps { list-style: none; display: grid; gap: 10px; }
+.playbook .run-steps li, .playbook .run-repeat { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 10px; font-size: var(--step--1); line-height: 1.45; }
+.playbook .dn { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; line-height: 1; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.playbook a.dn:hover { opacity: 0.85; }
+.playbook .dn.none { background: none; }
+.playbook .run-loop { background: var(--accent-soft); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+.playbook .run-loop-tag { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-on-soft); }
+.playbook .run-repeat { border-top: 1px solid var(--rule); padding-top: 10px; }
+.playbook .run-data { display: grid; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: var(--step--1); line-height: 1.45; }
+.playbook .run-data dt { font-weight: 650; }
+.playbook .run-data dd { margin: 0; color: var(--ink-2); }
+.playbook .run figcaption { font-size: var(--step--1); color: var(--ink-2); }
+.playbook .parts { margin-top: 18px; font-size: var(--step--1); color: var(--ink-2); }
+
+/* ---------- Glossary (in its own tab) ---------- */
+.playbook .gloss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; margin: 14px 0 0; }
+.playbook .gloss div { min-width: 0; border-top: 1px solid var(--rule); padding-top: 10px; }
+.playbook .gloss dt { font-weight: 650; }
+.playbook .gloss dd { margin: 2px 0 0; color: var(--ink-2); font-size: var(--step--1); line-height: 1.5; }
+
+/* ---------- Sticky bar + tabs ---------- */
+.playbook .bar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--nav-h, 62px)); scroll-margin-top: var(--nav-h, 62px); z-index: 30; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.playbook .bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: var(--bar-h); padding-block: 6px; }
+.playbook .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.playbook .tab {
+  font: inherit; font-weight: 600; font-size: var(--step--1); color: var(--ink-2); background: transparent;
+  border: 1px solid transparent; border-radius: 999px; padding: 7px 16px; cursor: pointer;
+}
+.playbook .tab:hover { color: var(--ink); }
+.playbook .tab[aria-selected="true"] { color: var(--ink); background: var(--card); border-color: var(--rule); }
+.playbook .jump { display: none; font: inherit; font-size: var(--step--1); color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; max-width: 52vw; }
+
+/* ---------- Learn layout ---------- */
+.playbook .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding-block: 8px 72px; }
+.playbook .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--nav-h, 62px) + var(--bar-h) + 24px); align-self: start; max-height: calc(100vh - var(--nav-h, 62px) - var(--bar-h) - 48px); overflow: auto; padding-block: 24px; }
+.playbook .rail p { font-size: var(--step--2); font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 6px; }
+.playbook .rail ol { list-style: none; }
+.playbook .rail a {
+  display: grid; grid-template-columns: 2.1em 1fr; gap: 4px; padding: 4px 8px; border-radius: 6px;
+  color: var(--ink-2); text-decoration: none; font-size: var(--step--1); line-height: 1.35;
+}
+.playbook .rail a span { font-family: var(--font-mono); color: var(--ink-3); font-size: 0.85em; padding-top: 1px; }
+.playbook .rail a:hover { color: var(--ink); background: var(--card); }
+.playbook .rail a.active { color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.playbook .rail a.active span { color: var(--accent); }
+.playbook main { min-width: 0; max-width: 780px; }
+
+.playbook .decision { padding-block: 40px 44px; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--nav-h, 62px) + var(--bar-h) + 16px); display: grid; gap: 22px; }
+.playbook .d-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.playbook .d-num { font-family: var(--font-mono); font-size: var(--step--1); color: var(--accent); font-weight: 600; }
+.playbook .d-group { font-size: var(--step--2); font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.playbook .decision h2 { font-family: var(--font-display); font-stretch: 112%; font-weight: 760; font-size: var(--step-4); line-height: 1.04; margin-top: -10px; }
+.playbook .oneline { font-size: var(--step-2); line-height: 1.45; }
+.playbook .hl { background: linear-gradient(transparent 58%, var(--hl) 58%); padding-inline: 2px; }
+
+.playbook .block { display: grid; gap: 12px; }
+.playbook .block-title { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+
+.playbook .fig { margin: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.playbook .fig-title { font-weight: 650; }
+.playbook .fig figcaption, .playbook .fig .caption { font-size: var(--step--1); color: var(--ink-2); line-height: 1.5; }
+.playbook .illus { font-family: var(--font-mono); font-size: var(--step--2); color: var(--ink-3); border: 1px solid var(--rule); border-radius: 4px; padding: 0 6px; margin-left: 6px; white-space: nowrap; font-weight: 400; }
+
+.playbook .rule { background: var(--accent-soft); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 8px; }
+.playbook .rule-tag { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-on-soft); }
+.playbook .rule ol, .playbook .rule ul { padding-left: 1.3em; display: grid; gap: 4px; }
+
+/* Decision box at the top of a section, and part headings inside a section */
+.playbook .decide { background: var(--card); border: 1px solid var(--accent); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 8px; }
+.playbook .decide-tag { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.playbook .decide-q { font-weight: 650; font-size: var(--step-1); line-height: 1.4; }
+.playbook .decide-list { list-style: none; counter-reset: dq; display: grid; gap: 8px; }
+.playbook .decide-list li { counter-increment: dq; display: grid; grid-template-columns: 1.9em minmax(0, 9.5em) minmax(0, 1fr); gap: 2px 10px; align-items: start; }
+.playbook .decide-list li::before {
+  content: counter(dq); font-family: var(--font-mono); font-size: var(--step--1); font-weight: 600; color: var(--accent);
+  width: 1.75em; height: 1.75em; border: 1px solid var(--accent); border-radius: 50%; display: grid; place-items: center;
+}
+.playbook .decide-list b { font-weight: 650; padding-top: 1px; }
+.playbook .decide-list span { color: var(--ink-2); font-size: var(--step--1); padding-top: 3px; }
+.playbook .part-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: var(--step-2); line-height: 1.2; padding-top: 18px; border-top: 1px solid var(--rule); scroll-margin-top: calc(var(--nav-h, 62px) + var(--bar-h) + 16px); }
+.playbook .part-num { font-family: var(--font-mono); font-stretch: 100%; font-size: var(--step--1); font-weight: 600; color: var(--accent); }
+.playbook .bridge { color: var(--ink-2); }
+.playbook .bridge::before { content: "→ "; color: var(--accent); font-weight: 700; }
+
+.playbook .opts { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.playbook .opts li { min-width: 0; border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; background: var(--card); }
+.playbook .opts li b { display: block; }
+.playbook .opts li span { color: var(--ink-2); font-size: var(--step--1); }
+.playbook .default { font-family: var(--font-mono); font-size: var(--step--2); font-weight: 600; color: var(--accent); margin-left: 6px; }
+
+.playbook .qs { list-style: none; counter-reset: q; display: grid; gap: 10px; }
+.playbook .qs li { counter-increment: q; display: grid; grid-template-columns: 1.9em 1fr; gap: 10px; }
+.playbook .qs li::before {
+  content: counter(q); font-family: var(--font-mono); font-size: var(--step--1); font-weight: 600; color: var(--accent);
+  width: 1.75em; height: 1.75em; border: 1px solid var(--accent); border-radius: 50%; display: grid; place-items: center; margin-top: 1px;
+}
+
+.playbook .chip-mark { font-family: var(--font-mono); font-size: 0.92em; background: var(--mark); color: var(--mark-ink); padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+
+.playbook .tbl-wrap { overflow-x: auto; }
+.playbook table { border-collapse: collapse; width: 100%; font-size: var(--step--1); }
+.playbook th, .playbook td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+.playbook thead th { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.playbook tbody th { font-weight: 650; }
+.playbook tbody tr:last-child th, .playbook tbody tr:last-child td { border-bottom: 0; }
+
+.playbook .flow-tag { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+
+/* Segmented control, buttons, readouts */
+.playbook .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; justify-self: start; }
+.playbook .seg button { font: inherit; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.playbook .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+.playbook .tt-def { font-weight: 650; }
+.playbook .btn { font: inherit; font-size: var(--step--1); font-weight: 650; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--card); cursor: pointer; }
+.playbook .btn:hover { opacity: 0.88; }
+.playbook .sim-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.playbook .sim-note { font-size: var(--step--1); display: flex; gap: 8px; align-items: baseline; }
+.playbook .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.playbook .big { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.playbook .big-unit { color: var(--ink-2); font-size: var(--step--1); }
+.playbook .control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: var(--step--1); }
+.playbook .control output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; font-weight: 600; }
+.playbook .control select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; min-width: 0; justify-self: start; }
+.playbook input[type="range"] { width: 100%; accent-color: var(--accent); }
+.playbook .ic { font-weight: 800; font-family: var(--font-mono); }
+.playbook .ic.good { color: var(--good); }
+.playbook .ic.bad { color: var(--bad); }
+.playbook .ic.warn { color: var(--warn); }
+.playbook .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--step--1); color: var(--ink-2); }
+.playbook .legend span { display: inline-flex; align-items: center; gap: 7px; }
+.playbook .sw { width: 10px; height: 10px; border-radius: 50%; background: var(--s1); display: inline-block; }
+.playbook .sw.s2 { background: var(--s2); }
+.playbook .sw.sq { border-radius: 2px; }
+.playbook .sw.soft { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.playbook .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.playbook .tiles.two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.playbook .tile { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; background: var(--paper); min-width: 0; }
+.playbook .tile .t-label { font-size: var(--step--2); color: var(--ink-2); display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.playbook .tile .t-val { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.playbook .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.playbook .two div { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; background: var(--card); font-size: var(--step--1); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.playbook .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: s; }
+.playbook .steps li { counter-increment: s; display: flex; gap: 8px; align-items: center; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 14px 6px 6px; background: var(--card); font-size: var(--step--1); min-width: 0; }
+.playbook .steps li::before { content: counter(s); flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--step--2); font-weight: 600; }
+
+/* Bars (shared) */
+.playbook .bar-track { position: relative; height: 14px; background: var(--paper); border-radius: 4px; }
+.playbook .bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--s1); border-radius: 0 4px 4px 0; transition: width 300ms ease; }
+.playbook .bar-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; font-size: var(--step--1); }
+
+/* Charts (shared) */
+.playbook .chart { position: relative; min-width: 0; }
+.playbook .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.playbook .grid { stroke: var(--rule); stroke-width: 1; }
+.playbook .axis { stroke: var(--ink-3); stroke-width: 1; opacity: 0.7; }
+.playbook .tick { fill: var(--ink-3); font: 500 11px var(--font-mono); }
+.playbook .axis-title { fill: var(--ink-2); font: 600 11.5px var(--font-body); }
+.playbook .ref-label { fill: var(--ink-2); font: 600 11.5px var(--font-body); }
+.playbook .zone-label { fill: var(--ink-2); font: 500 11.5px var(--font-body); }
+.playbook .line-s1 { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.playbook .line-dim { opacity: 0.4; stroke-dasharray: 4 4; }
+.playbook .dot-s1 { fill: var(--s1); stroke: var(--card); stroke-width: 2; }
+.playbook .dot-s2 { fill: var(--s2); stroke: var(--card); stroke-width: 2; }
+.playbook .dot-small { fill: var(--s1); }
+.playbook .dot-end { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.playbook .best-ring { fill: none; stroke: var(--good); stroke-width: 2; }
+.playbook .yes-zone { fill: var(--accent-soft); }
+.playbook .unrun { fill: var(--paper); }
+.playbook .cut-line { stroke: var(--accent); stroke-width: 2; }
+.playbook .def-line { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.playbook .cut-label { fill: var(--accent); font: 600 12px var(--font-mono); }
+.playbook .dimmed { opacity: 0.32; }
+
+/* Decision tree */
+.playbook .tree, .playbook .tree ul { list-style: none; }
+.playbook .tree { display: grid; gap: 8px; }
+.playbook .tree ul { margin-left: 18px; padding-left: 18px; border-left: 2px solid var(--rule); display: grid; gap: 8px; margin-top: 8px; }
+.playbook .tree li { position: relative; }
+.playbook .tree ul > li::before { content: ""; position: absolute; left: -18px; top: 1.05em; width: 14px; border-top: 2px solid var(--rule); }
+.playbook .node { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: baseline; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 12px; background: var(--paper); font-size: var(--step--1); }
+.playbook .node.end { background: var(--card); font-weight: 650; }
+.playbook .branch { font-family: var(--font-mono); font-size: var(--step--2); font-weight: 600; color: var(--accent); }
+
+/* What fine-tuning changes, task types */
+.playbook .plain-list { padding-left: 1.2em; display: grid; gap: 6px; }
+.playbook .ft { display: grid; gap: 16px; }
+.playbook .ft-row { display: grid; gap: 6px; }
+.playbook .ft-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.playbook .ft-box { border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; font-size: var(--step--1); background: var(--paper); min-width: 0; }
+.playbook .ft-box.lyr { background: var(--accent-soft); border-color: transparent; }
+.playbook .ft-box.new { background: var(--mark); color: var(--mark-ink); border-color: transparent; font-weight: 650; }
+.playbook .ft-text { font-family: var(--font-mono); font-size: var(--step--2); overflow-wrap: anywhere; }
+.playbook .ft-arrow { color: var(--ink-3); }
+.playbook .conf { display: grid; gap: 6px; min-width: 13em; }
+.playbook .conf-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 2.6em; gap: 8px; align-items: center; font-size: var(--step--2); }
+.playbook .conf.v .conf-row { grid-template-columns: 5.5em minmax(0, 1fr) 2.6em 2.4em; }
+.playbook .conf-row .bar-track { height: 10px; }
+.playbook .conf-yes { color: var(--good); font-weight: 700; }
+.playbook .conf-no { color: var(--ink-3); font-weight: 700; }
+.playbook .conf.has-cut { padding-top: 18px; max-width: 420px; }
+.playbook .bar-cut { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px; background: var(--accent); }
+.playbook .cut-tag { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+
+/* Fixes + required steps */
+.playbook .ladders { display: grid; gap: 18px; }
+.playbook .ladder { display: grid; gap: 8px; }
+.playbook .ladder > b { font-size: var(--step-0); }
+.playbook .rules-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.playbook .rules-list li { display: grid; grid-template-columns: 1.4em 1fr; gap: 8px; padding: 12px 14px; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; font-size: var(--step--1); min-width: 0; }
+.playbook .rules-list li::before { content: "✓"; color: var(--good); font-weight: 800; }
+
+/* Cheat sheet */
+.playbook .cheat { padding-block: 40px 72px; display: grid; gap: 20px; }
+.playbook .cheat h2 { font-family: var(--font-display); font-stretch: 112%; font-weight: 760; font-size: var(--step-4); }
+.playbook .matrix-wrap { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow-x: auto; }
+.playbook .matrix { min-width: 960px; }
+.playbook .matrix td, .playbook .matrix th { padding: 12px 14px; }
+.playbook .matrix .num { font-family: var(--font-mono); color: var(--accent); font-weight: 600; white-space: nowrap; }
+.playbook .matrix b.def { color: var(--accent); }
+/* The rule sits on the text, not the box: the site's .wrap padding is wider
+   than the page's own was, so a rule on the box overhangs the column. */
+.playbook footer { padding-block: 0 48px; font-size: var(--step--1); color: var(--ink-2); }
+.playbook footer p { border-top: 1px solid var(--rule); padding-top: 28px; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 960px) {
+  .playbook .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .playbook .rail { display: none; }
+  .playbook .jump { display: block; }
+  .playbook .run-cols { grid-template-columns: minmax(0, 1fr); }
+  .playbook .run-arrow { transform: rotate(90deg); }
+}
+@media (max-width: 640px) {
+  .playbook .gloss, .playbook .opts, .playbook .two, .playbook .rules-list, .playbook .formulas, .playbook .multiples, .playbook .scope { grid-template-columns: minmax(0, 1fr); }
+  .playbook .decide-list li { grid-template-columns: 1.9em minmax(0, 1fr); }
+  .playbook .decide-list li span { grid-column: 2; padding-top: 0; }
+  .playbook .tiles { grid-template-columns: minmax(0, 1fr); }
+  .playbook .tiles.two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .playbook .tiles.keep3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .playbook .acc-row { grid-template-columns: minmax(0, 1fr); }
+  .playbook .acc-meta { grid-column: auto; }
+  .playbook .mm-row { grid-template-columns: minmax(0, 1fr) 3.4em; }
+  .playbook .mm-row .mm-n { grid-column: 1 / -1; grid-row: 2; font-size: var(--step--2); }
+  .playbook .mm-row .bar-track { grid-column: 1; grid-row: 3; }
+  .playbook .mm-row .bar-val { grid-column: 2; grid-row: 3; }
+  .playbook .mbar-row, .playbook .wbar-row, .playbook .wscale { grid-template-columns: 6em minmax(0, 1fr) 4em; gap: 8px; }
+  .playbook .meter { grid-template-columns: 6.2em auto; }
+  .playbook .meter .m-word { grid-column: 1 / -1; font-size: var(--step--2); }
+  .playbook .tile .t-val { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playbook *, .playbook *::before, .playbook *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Added for this page ---------- */
+.playbook .run-cols.four { grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.playbook .fig-note { background: var(--accent-soft); color: var(--ink); border-radius: 6px; padding: 8px 12px; font-size: var(--step--1); line-height: 1.45; }
+.playbook .plain-list li::marker { color: var(--ink-3); }
+.playbook .line-note { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 8px; font-size: var(--step--1); align-items: baseline; }
+.playbook .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* 1. Answer forms and the job description */
+.playbook .mail { border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 10px 12px; font-size: var(--step--1); display: grid; gap: 4px; }
+.playbook .mail-tag, .playbook .col-tag, .playbook .tok-tag { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.playbook .ans { display: grid; gap: 8px; }
+.playbook .part { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--card); font-size: var(--step--1); }
+.playbook .part-k { font-weight: 650; }
+.playbook .chk { font-family: var(--font-mono); font-size: var(--step--2); font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; justify-self: end; }
+.playbook .chk.script { background: var(--s1); color: var(--on-s1); }
+.playbook .chk.grader { background: var(--s2); color: var(--on-s2); }
+.playbook .jobcard { margin: 0; display: grid; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); }
+.playbook .jobcard div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); font-size: var(--step--1); }
+.playbook .jobcard div:last-child { border-bottom: 0; }
+.playbook .jobcard dt { font-weight: 650; }
+.playbook .jobcard dd { margin: 0; color: var(--ink-2); }
+
+/* 2. Temperature */
+.playbook .sentence { font-family: var(--font-mono); font-size: var(--step--1); }
+.playbook .sentence .blank { display: inline-block; min-width: 4em; border-bottom: 2px solid var(--accent); }
+.playbook .tp { display: grid; gap: 8px; }
+.playbook .tp-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 3.4em; gap: 10px; align-items: center; font-size: var(--step--1); }
+.playbook .tp-row .tok { font-family: var(--font-mono); font-size: var(--step--2); }
+
+/* 3. The two grader rates */
+.playbook .rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.playbook .rate { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.playbook .rate-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.playbook .dot.agree { background: var(--s1); }
+.playbook .dot.miss { border: 2px solid var(--s1); }
+.playbook .rate-val { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.playbook .rate-lab { font-size: var(--step--1); color: var(--ink-2); }
+.playbook .verdict-box { display: grid; gap: 6px; }
+
+/* 4. Win check chart */
+.playbook .win { display: grid; gap: 12px; }
+.playbook .win-row { display: grid; grid-template-columns: 13em minmax(0, 1fr) 3.4em; gap: 10px; align-items: center; font-size: var(--step--1); }
+.playbook .win-track { position: relative; height: 18px; background: var(--paper); border-radius: 4px; }
+.playbook .win-fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; }
+.playbook .win-fill.n { background: var(--ink-3); opacity: 0.45; }
+.playbook .win-fill.host { background: var(--s2); }
+.playbook .win-fill.ft { background: var(--s1); }
+.playbook .whisker { position: absolute; top: 50%; height: 0; border-top: 2px solid var(--ink); transition: left 300ms ease, width 300ms ease; }
+.playbook .whisker::before, .playbook .whisker::after { content: ""; position: absolute; top: -6px; height: 10px; border-left: 2px solid var(--ink); }
+.playbook .whisker::before { left: -1px; }
+.playbook .whisker::after { right: -1px; }
+.playbook .verdict { font-size: var(--step--1); display: flex; gap: 8px; align-items: baseline; }
+.playbook .fig.plain { border: 0; padding: 0; background: none; }
+.playbook .decision h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 0; }
+.playbook .decision h2 .d-num { flex: none; }
+
+/* 6. Filter */
+.playbook .ft-box.keep { background: var(--accent-soft); border-color: transparent; font-weight: 650; }
+.playbook .ft-box.drop { color: var(--ink-3); }
+.playbook .ft-split { display: grid; gap: 6px; }
+
+/* 7. Pass rate for each kind */
+.playbook .kinds { display: grid; gap: 12px; padding-top: 22px; }
+.playbook .kind-row { display: grid; grid-template-columns: 11em minmax(0, 1fr) 3.4em 9em; gap: 10px; align-items: center; font-size: var(--step--1); }
+.playbook .kind-row .bar-fill.low { background: var(--s2); }
+.playbook .kind-next { color: var(--ink-2); font-size: var(--step--2); }
+.playbook .kind-n { color: var(--ink-3); font-size: var(--step--2); display: block; }
+
+/* 5. Thinking */
+.playbook .think { font-style: italic; color: var(--ink-2); border-left: 3px solid var(--rule); padding-left: 10px; }
+.playbook .tok-count { font-family: var(--font-mono); font-size: var(--step--2); color: var(--ink-3); }
+
+/* 8. Settings cards and the token strip */
+.playbook .settings { display: grid; gap: 14px; }
+.playbook .setting { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+.playbook .setting h4 { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: var(--step-2); line-height: 1.2; }
+.playbook .setting-does { color: var(--ink-2); font-size: var(--step--1); }
+.playbook .setting-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.playbook .setting-cols > div { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: var(--step--1); }
+.playbook .setting-cols ul { padding-left: 1.1em; display: grid; gap: 4px; }
+.playbook .toks { display: flex; flex-wrap: wrap; gap: 4px; font-family: var(--font-mono); font-size: var(--step--2); }
+.playbook .tk { border-radius: 4px; padding: 2px 6px; border: 1px dashed var(--ink-3); color: var(--ink-3); background: var(--paper); transition: background 200ms, color 200ms; }
+.playbook .tk.learn { background: var(--s1); color: var(--on-s1); border: 1px solid transparent; }
+.playbook .tok-tag { flex-basis: 100%; margin-top: 4px; }
+.playbook .trouble { min-width: 640px; }
+.playbook .trouble td:first-child { font-weight: 600; }
+
+@media (max-width: 960px) {
+  .playbook .run-cols.four { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .playbook .part { grid-template-columns: minmax(0, 1fr) auto; }
+  .playbook .part .part-k { grid-column: 1 / -1; }
+  .playbook .jobcard div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .playbook .rates, .playbook .setting-cols { grid-template-columns: minmax(0, 1fr); }
+  .playbook .kind-row { grid-template-columns: minmax(0, 1fr) 3.4em; }
+  .playbook .kind-row .kind-name, .playbook .kind-row .kind-next { grid-column: 1 / -1; }
+  .playbook .tp-row { grid-template-columns: 5.5em minmax(0, 1fr) 3.4em; }
+  .playbook .win-row { grid-template-columns: minmax(0, 1fr) 3.4em; }
+  .playbook .win-row .win-name { grid-column: 1 / -1; }
+}
+
+/* Portfolio theme: square corners on cards, boxes and controls, as on the rest
+   of the site. Data marks inside figures (dots, swatches, bars, example tokens,
+   label chips) and the round number markers keep their shape. */
+.playbook .tab, .playbook .jump, .playbook .rail a, .playbook .illus, .playbook .opts li, .playbook .seg, .playbook .seg button, .playbook .btn, .playbook .control select, .playbook .tile, .playbook .two div, .playbook .steps li, .playbook .node, .playbook .ft-box, .playbook .rules-list li, .playbook .run-loop, .playbook .fig-note, .playbook .mail, .playbook .part, .playbook .chk, .playbook :focus-visible { border-radius: 0; }
+</style>
+
+<header class="pb-hero wrap">
+  <p class="series">Fine Tuning Series</p>
+  <h1>Instruction <span style="white-space: nowrap">Fine-Tuning</span> Decisions</h1>
+  <p class="lead">A large language model can already write text, but it does not know your job. Instruction fine-tuning teaches it one job, for example how to reply to your customers' support emails. To teach it, you show the model many examples of the job done well. Each example has an input, such as a customer email, and the answer that you want, such as a good reply.</p>
+  <p class="lead">While classification models learn only to pick a label from a fixed list, instruction models learn to follow instructions and write their own answers. This playbook shows the decisions behind a good training run, in the order that you make them. It covers only the method for training the whole model, not LoRA.</p>
+</header>
+
+<div class="bar" id="views">
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-learn" data-view="learn" aria-controls="view-learn" aria-selected="true">Learn</button>
+      <button class="tab" role="tab" id="tab-cheat" data-view="cheat" aria-controls="view-cheat" aria-selected="false">Cheat sheet</button>
+      <button class="tab" role="tab" id="tab-glossary" data-view="glossary" aria-controls="view-glossary" aria-selected="false">Glossary</button>
+    </div>
+    <select class="jump" id="jump" aria-label="Go to a decision">
+      <option value="d1">1 · The job and the good answer</option>
+      <option value="d2">2 · Scoring the answers</option>
+      <option value="d3">3 · The grader model</option>
+      <option value="d4">4 · What to compare against</option>
+      <option value="d5">5 · The starting model</option>
+      <option value="d6">6 · Who writes the answers</option>
+      <option value="d7">7 · How many examples</option>
+      <option value="d8">8 · Training settings</option>
+      <option value="trouble">Troubleshooting a run</option>
+    </select>
+  </div>
+</div>
+
+<div id="view-learn" role="tabpanel" aria-labelledby="tab-learn">
+<div class="wrap layout">
+  <nav class="rail" aria-label="Decisions">
+    <p>The job and how you judge it</p>
+    <ol>
+      <li><a href="#d1" data-nav><span>01</span>The job and the good answer</a></li>
+      <li><a href="#d2" data-nav><span>02</span>Scoring the answers</a></li>
+      <li><a href="#d3" data-nav><span>03</span>The grader model</a></li>
+      <li><a href="#d4" data-nav><span>04</span>What to compare against</a></li>
+    </ol>
+    <p>The starting model</p>
+    <ol>
+      <li><a href="#d5" data-nav><span>05</span>The starting model</a></li>
+    </ol>
+    <p>The data</p>
+    <ol>
+      <li><a href="#d6" data-nav><span>06</span>Who writes the answers</a></li>
+      <li><a href="#d7" data-nav><span>07</span>How many examples</a></li>
+    </ol>
+    <p>Training</p>
+    <ol>
+      <li><a href="#d8" data-nav><span>08</span>Training settings</a></li>
+    </ol>
+    <p>Always</p>
+    <ol>
+      <li><a href="#trouble" data-nav><span>+</span>Troubleshooting a run</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- ===== 1 ===== -->
+    <section class="decision" id="d1" aria-labelledby="d1-t">
+      <h2 id="d1-t"><span class="d-num">01</span>Defining the job and the good answer</h2>
+      <p class="oneline">Fine-tuning trains a model to do one task well. Before you collect data or train, write down that task in plain words: what the model receives, what it must give back, and how you can tell that an answer is good.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">What must the model write, and what makes it good?</p>
+        <p>The result is a short job description with five parts: the job in one sentence, the rules for a good answer, the answer form, the facts that the input must give, and the prompt.</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Why you need it</h3>
+        <ul class="plain-list">
+          <li>In classification, the list of labels shows what a correct answer is.</li>
+          <li>When a model writes text, many different answers can be correct. So you must write down what a good answer is.</li>
+          <li>Every later step uses this description. The training answers must follow it, and the score checks against it.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Answer form</h3>
+        <p>The answer form is the shape of the answer. It decides how you can check the answer. Select the most fixed form that does the job.</p>
+        <figure class="fig">
+          <p class="fig-title">One email, three answer forms <span class="illus">Illustration</span></p>
+          <p class="fig-note">Each part of the answer shows who checks it. <span class="chk script">Script</span> means code checks it fast and exactly. <span class="chk grader">Grader</span> means a grader model or a person must judge it.</p>
+          <div class="mail"><span class="mail-tag">Input: customer email</span><span>“Hi, my order 4821 arrived today, but the lamp is broken. Can you help?”</span></div>
+          <div class="seg" role="group" aria-label="Answer form">
+            <button type="button" data-form="free" aria-pressed="false">Free text</button>
+            <button type="button" data-form="fixed" aria-pressed="true">Fixed parts</button>
+            <button type="button" data-form="short" aria-pressed="false">Short answer</button>
+          </div>
+          <div class="ans" id="form-free" hidden>
+            <div class="part"><span class="part-k">Reply</span><span>“I am sorry that your lamp arrived broken. We will send a new lamp today, and you do not need to return the broken one.”</span><span class="chk grader">Grader</span></div>
+            <p class="line-note"><span class="ic warn">!</span><span>Every rule needs a grader model or a person. This is slower and costs more.</span></p>
+          </div>
+          <div class="ans" id="form-fixed">
+            <div class="part"><span class="part-k">Problem type</span><span>broken item</span><span class="chk script">Script</span></div>
+            <div class="part"><span class="part-k">Action</span><span>replace</span><span class="chk script">Script</span></div>
+            <div class="part"><span class="part-k">Reply text</span><span>“I am sorry that your lamp arrived broken. A new lamp is on its way.”</span><span class="chk grader">Grader</span></div>
+            <p class="line-note"><span class="ic good">✓</span><span>A script checks the problem type and the action against fixed lists. Only the reply text needs a grader.</span></p>
+          </div>
+          <div class="ans" id="form-short" hidden>
+            <div class="part"><span class="part-k">Action</span><span>replace</span><span class="chk script">Script</span></div>
+            <p class="line-note"><span class="ic warn">!</span><span>A script checks it exactly. But this is a classification task, so use the classification playbooks.</span></p>
+          </div>
+        </figure>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Prompt</h3>
+        <p>The prompt is the text that the model receives each time: your instructions, then the input. Full instructions contain the job sentence and all the rules. Start with full instructions.</p>
+        <div class="two">
+          <div><b>Full instructions</b><span class="line-note"><span class="ic good">✓</span><span>The model learns from fewer examples.</span></span><span class="line-note"><span class="ic bad">✕</span><span>Each use costs more, because the prompt is longer.</span></span></div>
+          <div><b>Short instructions</b><span class="line-note"><span class="ic good">✓</span><span>Each use costs less.</span></span><span class="line-note"><span class="ic bad">✕</span><span>You need more examples, because the model must learn the rules from the examples.</span></span></div>
+        </div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Facts that the model does not know</h3>
+        <ul class="plain-list">
+          <li>Fine-tuning teaches a model to use what it already knows. It does not add new facts well.</li>
+          <li>When a model learns new facts in fine-tuning, it starts to invent facts more often.</li>
+          <li>If an answer needs facts such as your refund policy, put those facts in the input.</li>
+          <li>If you cannot do that, fine-tuning alone will not give correct facts.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>Write the job in one sentence: “Given [input], write [output].”</span></li>
+          <li><span>Collect real inputs that show the different kinds of requests that the model will get.</span></li>
+          <li><span>Set aside some of these inputs as a validation set, for tuning your choices, and some as a test set, for one final score. For how to split them, see <a href="{{ '/playbooks/classification-data-decisions/' | relative_url }}#d9">“Test and validation sets” in the Classification Data Decisions playbook</a>.</span></li>
+          <li><span>Write the rules for a good answer. Cover what the answer must contain, its length and tone, and what to do if the input does not give enough information.</span></li>
+          <li><span>Write answers for some of the inputs, or ask a strong model to write them. Read each answer and ask: is it good, and why? Add a rule for each reason that is not on your list yet.</span></li>
+          <li><span>Select the most fixed answer form that does the job.</span></li>
+          <li><span>For each input, ask: could a new employee write a good answer with only this input and general knowledge? If not, list the missing facts and add them to the input.</span></li>
+          <li><span>Write the prompt: the job sentence and all the rules, then the input.</span></li>
+        </ol>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Example: a support reply job</h3>
+        <dl class="jobcard">
+          <div><dt>Job</dt><dd>Given a customer email about an order, write a reply.</dd></div>
+          <div><dt>Rules</dt><dd>The reply solves the customer's problem. It offers one action: refund, replace or escalate. It has fewer than 150 words.</dd></div>
+          <div><dt>Answer form</dt><dd>Fixed parts. The problem type and the action come first, then the reply text.</dd></div>
+          <div><dt>Facts</dt><dd>The refund policy goes into the input, because the model cannot know it.</dd></div>
+          <div><dt>Prompt</dt><dd>The job sentence and the three rules, then the refund policy, then the email.</dd></div>
+        </dl>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Use the same prompt and format in training and in use. If they differ, the model does not recognize the task.</p>
+        <p>The input rule does not change. Put information in the input only if it is always there in use and does not give away the answer. For details, see <a href="{{ '/playbooks/classification-data-decisions/' | relative_url }}#d1">“Input” in the Classification Data Decisions playbook</a>.</p>
+      </div>
+    </section>
+
+    <!-- ===== 2 ===== -->
+    <section class="decision" id="d2" aria-labelledby="d2-t">
+      <h2 id="d2-t"><span class="d-num">02</span>Scoring the answers</h2>
+      <p class="oneline">After training, you need a way to tell if the model's answers are good. You check each answer against your rules and count how many pass. That count is the score.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">How will you check each rule, and which settings will the model use when it writes its test answers?</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Why you need it</h3>
+        <ul class="plain-list">
+          <li>The score tells you if fine-tuning helped, which saved copy of the model is best, and if your model beats other models.</li>
+          <li>In classification, each label is right or wrong, so the score is easy.</li>
+          <li>A written answer has no single right version, so you must build the score yourself.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Ways to check a rule</h3>
+        <ul class="tree">
+          <li><span class="node end">Can code test the rule?</span>
+            <ul>
+              <li><span class="node"><span class="branch">YES</span><b>Script.</b> For example, a word count, or an answer from a fixed list. It cannot judge meaning.</span></li>
+              <li><span class="node"><span class="branch">NO</span><b>Grader model.</b> For example, “the reply solves the problem”. It makes mistakes, so a person must check a sample of its results.</span></li>
+            </ul>
+          </li>
+        </ul>
+        <p class="line-note"><span class="ic bad">✕</span><span>Do not score by word overlap with a reference answer. A good answer can use different words, so the overlap score misleads.</span></p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Generation settings</h3>
+        <ul class="plain-list">
+          <li>The model writes an answer one token at a time. A token is a piece of a word.</li>
+          <li>The generation settings control how the model picks each token, so they change the score.</li>
+          <li>Temperature controls how random the choice is. At 0, the model always picks the most likely token. Some models then repeat themselves.</li>
+          <li>Maximum length is the largest number of tokens that the model can write. If it is too low, answers are cut.</li>
+        </ul>
+        <figure class="fig">
+          <p class="fig-title">How temperature changes the next token <span class="illus">Illustration</span></p>
+          <p class="fig-note">Each bar is the chance that the model picks that token next. Move the slider to change the temperature.</p>
+          <p class="sentence">“Your new lamp will arrive <span class="blank"></span>”</p>
+          <div class="control">
+            <label for="temp">Temperature</label>
+            <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.7">
+            <output id="temp-out" for="temp">0.7</output>
+          </div>
+          <div class="tp" id="temp-bars"></div>
+          <p class="sim-note" id="temp-note" aria-live="polite"></p>
+        </figure>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>List the rules from your job description.</span></li>
+          <li><span>For each rule, ask: can code test it? If yes, write a script. If no, use a grader model.</span></li>
+          <li><span>Mark each rule pass or fail. Do not use a scale such as 1 to 5, because the line between a 3 and a 4 is unclear.</span></li>
+          <li><span>Set the score: the share of answers that pass all rules. Also record the pass rate of each rule, because it shows where the model fails.</span></li>
+          <li><span>Set your bar: the pass rate that the job needs, for example 85%.</span></li>
+          <li><span>Copy the generation settings from the model card, which is the page where the model maker describes the model. Set the maximum length above your longest good answer.</span></li>
+        </ol>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Example: checks for a support reply</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Check</th></tr></thead>
+            <tbody>
+              <tr><td>The reply has fewer than 150 words.</td><td><span class="chk script">Script</span></td></tr>
+              <tr><td>The action is refund, replace or escalate.</td><td><span class="chk script">Script</span></td></tr>
+              <tr><td>The reply solves the customer's problem.</td><td><span class="chk grader">Grader</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Build the score before you train. Use the same settings for every test. Use the test set one time, at the end.</p>
+      </div>
+    </section>
+
+    <!-- ===== 3 ===== -->
+    <section class="decision" id="d3" aria-labelledby="d3-t">
+      <h2 id="d3-t"><span class="d-num">03</span>Making the grader model trustworthy</h2>
+      <p class="oneline">A grader model is a second AI model that reads each answer and says if it passes a rule. It saves you from reading thousands of answers yourself. But it can be wrong, so you must test it before you trust its score.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">Which model grades, what does it see, and how good must it be before you trust it?</p>
+        <p>The result is a fixed grader: one model, one prompt for each rule, and a measured agreement with your own judgment.</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Why you need it</h3>
+        <ul class="plain-list">
+          <li>If the grader is wrong, your score is wrong, and every decision that uses the score is wrong too.</li>
+          <li>Graders prefer longer answers, even when the answers are not better.</li>
+          <li>Graders also prefer answers that look like their own writing.</li>
+          <li>A grader that works well on one task can work badly on another. Thus, you must test it on your task.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Grader setup</h3>
+        <ol class="qs">
+          <li><span>Select a strong model as the grader. If you can, use a different model from the one that wrote your training answers. Your fine-tuned model copies the style of that model, so the grader may favour your model. You can try a cheaper grader later, if it passes the same test.</span></li>
+          <li><span>Write one grader prompt for each rule. A grader that checks many rules at once makes more mistakes. Each prompt holds the rule, one pass example, one fail example, the input and the answer. If the question has one correct answer, add it too, because it helps the grader a lot. Ask the grader to explain its reasoning first, and then to say pass or fail.</span></li>
+          <li><span>Show the grader one answer at a time. If you must compare two answers side by side, run the check twice with the order swapped. Count a win only if both runs agree, because graders also favour one position.</span></li>
+          <li><span>For each prompt, collect answers from the starting model and from a strong model, so that you get both good and bad answers. Mark each one pass or fail yourself. Get at least 50 that pass and 50 that fail. Split them into three groups: a few for the prompt examples, about half to improve the prompt, and the rest for one final test.</span></li>
+          <li><span>Run the grader on the improvement group, and count the two rates in the figure below.</span></li>
+          <li><span>If a rate is too low, make the rule clearer or change the examples, and run again. If a missed bad answer costs a lot, the first rate matters most.</span></li>
+          <li><span>Run the final test one time. If both rates are high enough for your job, freeze the grader: the same model, version and prompt for every comparison.</span></li>
+        </ol>
+      </div>
+      <figure class="fig">
+        <p class="fig-title">The two rates that you count <span class="illus">Illustration</span></p>
+        <p class="fig-note">Each dot is one answer that you marked yourself. <span class="dot agree" aria-hidden="true"></span> The grader agreed with you. <span class="dot miss" aria-hidden="true"></span> The grader did not agree.</p>
+        <div class="rates">
+          <div class="rate">
+            <p class="rate-lab"><b>50 answers that you failed</b></p>
+            <div class="rate-dots" role="img" aria-label="44 of 50 filled: the grader also failed them. 6 hollow: the grader passed them."><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot miss"></span><span class="dot miss"></span><span class="dot miss"></span><span class="dot miss"></span><span class="dot miss"></span><span class="dot miss"></span></div>
+            <p><span class="rate-val">88%</span></p>
+            <p class="rate-lab">The grader catches 44 of 50 bad answers.</p>
+          </div>
+          <div class="rate">
+            <p class="rate-lab"><b>50 answers that you passed</b></p>
+            <div class="rate-dots" role="img" aria-label="47 of 50 filled: the grader also passed them. 3 hollow: the grader failed them."><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot agree"></span><span class="dot miss"></span><span class="dot miss"></span><span class="dot miss"></span></div>
+            <p><span class="rate-val">94%</span></p>
+            <p class="rate-lab">The grader accepts 47 of 50 good answers.</p>
+          </div>
+        </div>
+      </figure>
+      <div class="block">
+        <h3 class="block-title">Example: examples in a grader prompt</h3>
+        <p>Rule: “The reply solves the customer's problem.”</p>
+        <div class="two">
+          <div><b><span class="ic good">✓</span> Pass example</b><span>The customer says that the item arrived broken. The reply offers a replacement and explains the next step.</span></div>
+          <div><b><span class="ic bad">✕</span> Fail example</b><span>The customer says that the item arrived broken. The reply says sorry, but it offers no action.</span></div>
+        </div>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Do not change the grader after you start to compare models. If you must change it, score all models again.</p>
+      </div>
+    </section>
+
+    <!-- ===== 4 ===== -->
+    <section class="decision" id="d4" aria-labelledby="d4-t">
+      <h2 id="d4-t"><span class="d-num">04</span>Choosing what to compare against</h2>
+      <p class="oneline">A score means little on its own. To know if fine-tuning was worth the effort, compare your model's score with other ways to do the same job.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">Which models do you compare, and how do you make the comparison fair?</p>
+        <p>The result is a results table with one row for each model, all scored in the same way.</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Why you need it</h3>
+        <ul class="plain-list">
+          <li>Does a good prompt already do the job without fine-tuning?</li>
+          <li>How much did fine-tuning add?</li>
+          <li>Does your model beat the models that people already pay for?</li>
+          <li>A claim such as “my model beats a hosted model” is believable only if the hosted model got a fair chance.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Comparison rows</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th scope="col">Row</th><th scope="col">What it tells you</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Your starting model with your full prompt</th><td>The starting point. The gap to your fine-tuned model is what training added.</td></tr>
+              <tr><th scope="row">Your starting model with your full prompt and a few examples of good answers in it</th><td>If this row already meets your bar, you do not need to fine-tune.</td></tr>
+              <tr><th scope="row">A hosted model with the same prompt and examples</th><td>The model that your users could use instead. This is the row to beat.</td></tr>
+              <tr><th scope="row">Your fine-tuned model</th><td>The result.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>Give every model the same test inputs, the same rules and the same grader. Give each model the generation settings that its maker recommends.</span></li>
+          <li><span>Improve the prompts on the validation set only, never on the test set. Give the hosted model's prompt the same effort as your own. A model that gets less tuning looks worse than it is.</span></li>
+          <li><span>Before the test, decide the gap that counts as a win.</span></li>
+          <li><span>Use enough test inputs so that chance cannot explain the gap. As a rough guide, a score can move by about 10 points by chance with 100 test inputs, and by about 5 points with 400. If the gap is smaller than this, do not call it a win.</span></li>
+        </ol>
+      </div>
+      <figure class="fig">
+        <p class="fig-title">Is the gap a win? <span class="illus">Illustration</span></p>
+        <p class="fig-note">Each bar is a pass rate on the test set. The line at the end of each bar shows how far chance alone can move that score.</p>
+        <div class="control">
+          <label for="win-n">Test inputs</label>
+          <input type="range" id="win-n" min="0" max="4" step="1" value="1">
+          <output id="win-n-out" for="win-n">100</output>
+        </div>
+        <div class="win" id="win-chart" role="img" aria-label="Pass rates on the test set: starting model with prompt 52%, with prompt and examples 61%, hosted model 78%, your fine-tuned model 84%. The chance range depends on the number of test inputs."></div>
+        <p class="verdict" id="win-verdict" aria-live="polite"></p>
+      </figure>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Score every row on the same test set, one time, at the end.</p>
+      </div>
+    </section>
+
+    <!-- ===== 5 ===== -->
+    <section class="decision" id="d5" aria-labelledby="d5-t">
+      <h2 id="d5-t"><span class="d-num">05</span>Choosing the starting model</h2>
+      <p class="oneline">You do not train a model from nothing. You start from a model that a lab has already trained, and you teach it your job. This choice sets how many examples you need, how much memory and time training takes, and if the model thinks before it answers.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">Which version and which size do you start from, and should the model think before it answers?</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Base or chat version</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th scope="col">Version</th><th scope="col">What it already does</th><th scope="col">When to use it</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Chat version, also called instruct</th><td>It follows instructions. You teach it only your job, so it needs fewer examples.</td><td><b>Start here.</b></td></tr>
+              <tr><th scope="row">Base version</th><td>It only continues text. You must also teach it to follow instructions, so it needs more examples.</td><td>Only if no chat version exists, or if the habits of the chat version break your rules and more examples do not fix it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="line-note"><span class="ic warn">!</span><span>If you publish a fine-tuned chat model, test if it still refuses harmful requests. Fine-tuning can weaken this, even with harmless data.</span></p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Size</h3>
+        <ul class="plain-list">
+          <li>A larger model usually gets a better score, but it needs more memory and time.</li>
+          <li>Start with the smallest model that passes the checks in “How to decide”.</li>
+          <li>Move to a larger one only if the smaller one stops improving.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Thinking</h3>
+        <p>Some models can write out their reasoning before the final answer. This is called thinking. Some models, for example Qwen3, think by default, and you can switch it off.</p>
+        <figure class="fig">
+          <p class="fig-title">The same reply, with thinking off and on <span class="illus">Illustration</span></p>
+          <div class="two">
+            <div><b>Thinking off</b><span>Action: replace. I am sorry that your lamp arrived broken. A new lamp is on its way.</span><span class="tok-count">About 25 tokens</span></div>
+            <div><b>Thinking on</b><span class="think">The lamp arrived broken. The policy says that we replace broken items. So the action is replace.</span><span>Action: replace. I am sorry that your lamp arrived broken. A new lamp is on its way.</span><span class="tok-count">About 50 tokens</span></div>
+          </div>
+        </figure>
+        <ul class="plain-list">
+          <li>Thinking on gives better answers for jobs with several steps, for example a calculation or a chain of rules.</li>
+          <li>With thinking on, each answer takes longer and costs more, because the model writes more tokens. Every training answer must then contain reasoning too.</li>
+          <li>Small models learn better from short, simple reasoning than from long reasoning.</li>
+          <li>Thinking off is faster and cheaper. Use it when the answer does not need several steps of reasoning.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>List the models that fit in your memory, know your language, can read your longest prompt and answer together, and have a licence that lets you publish. For the memory check, see <a href="{{ '/playbooks/classification-model-decisions/' | relative_url }}#d1">“Base model” in the Classification Model Decisions playbook</a>.</span></li>
+          <li><span>Take the chat version of the smallest one. Score it on the validation set with your full prompt, one time with thinking on and one time with thinking off. Use the settings that the model card gives for each mode.</span></li>
+          <li><span>Keep thinking on only if it raises the score by more than chance can explain. Then use short reasoning in your training answers.</span></li>
+          <li><span>If two models pass, do a short training run with each. Keep the one with the higher score.</span></li>
+        </ol>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Train and use the model with the same chat format, end token and thinking setting. If they differ, the model writes in a way that it does not expect.</p>
+      </div>
+    </section>
+
+    <!-- ===== 6 ===== -->
+    <section class="decision" id="d6" aria-labelledby="d6-t">
+      <h2 id="d6-t"><span class="d-num">06</span>Choosing who writes the answers</h2>
+      <p class="oneline">Each training example is an input and a good answer. Someone, or some model, must write those answers. Your model copies them, so their quality sets the quality of your model.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">Who writes the training answers, and which answers do you keep?</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Who can write them</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th scope="col">Writer</th><th scope="col">Strength</th><th scope="col">Weakness</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Existing answers, for example past replies from your team</th><td>They match real use.</td><td>They are often inconsistent. You may need permission to use them, and you must remove private data.</td></tr>
+              <tr><th scope="row">People, for example you or an expert</th><td>The highest quality.</td><td>Slow and costly.</td></tr>
+              <tr><th scope="row">A stronger model</th><td>Fast and cheap.</td><td>Your model copies its style more than its accuracy. Some providers forbid training a competing model on their output.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>You can mix them. For example, people write a small set, and a stronger model writes more in the same way.</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Keep only good answers</h3>
+        <figure class="fig">
+          <p class="fig-title">Score every answer, and keep only the ones that pass <span class="illus">Illustration</span></p>
+          <div class="ft-flow" role="img" aria-label="300 answers are written. Your checks score each one. 210 pass and are kept. 90 fail and are dropped.">
+            <span class="ft-box">300 answers written</span><span class="ft-arrow" aria-hidden="true">→</span>
+            <span class="ft-box">Your checks score each one</span><span class="ft-arrow" aria-hidden="true">→</span>
+            <span class="ft-split"><span class="ft-box keep">210 pass: keep</span><span class="ft-box drop">90 fail: drop</span></span>
+          </div>
+        </figure>
+        <ul class="plain-list">
+          <li>Whoever writes the answers, score them with your checks and keep only the answers that pass.</li>
+          <li>A small set of good answers trains a better model than a large set with bad answers in it.</li>
+          <li>If thinking is on, the writer must also write short reasoning before each answer.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>If you have existing answers for real inputs, score them. Keep the ones that pass.</span></li>
+          <li><span>If you do not have enough, write a small set yourself. Follow your rules exactly. These are your examples.</span></li>
+          <li><span>To get more, give a stronger model your full prompt and your examples, and let it write answers. Read its terms first.</span></li>
+          <li><span>Score every new answer, and keep only those that pass. Read a sample of the kept answers yourself.</span></li>
+        </ol>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <p>Keep your test inputs out of the training data. If a test input is in the training data, the test score is too high.</p>
+      </div>
+    </section>
+
+    <!-- ===== 7 ===== -->
+    <section class="decision" id="d7" aria-labelledby="d7-t">
+      <h2 id="d7-t"><span class="d-num">07</span>Choosing how many examples, and which kinds</h2>
+      <p class="oneline">Your model only learns from the examples that you give it. More examples cost more to write and check, so you must decide how many to collect and which kinds of input they cover.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">How many examples do you start with, which kinds must they cover, and when do you stop adding more?</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">How to decide</h3>
+        <ol class="qs">
+          <li><span>List the kinds of input from real data, including the rare and hard ones.</span></li>
+          <li><span>Build a starting set of 50 to 100 good examples. Give common kinds more examples, but give every kind some.</span></li>
+          <li><span>Train, and score on the validation set. Check the pass rate for each kind. Act only on large gaps between kinds, because a kind with few validation inputs gives a noisy pass rate.</span></li>
+          <li><span>If the score is not higher than your starting model with your full prompt, check the task, the rules and the prompt before you add more examples.</span></li>
+          <li><span>Add examples to the kinds that fail first. The model is good only at inputs like its examples. Thus, a new example of a failing kind adds more than another example of a kind that already passes.</span></li>
+          <li><span>To find out if more data will help in general, train once on half of your examples and once on all of them. If all of them score higher by more than chance can explain, more examples will probably help. If the scores are close, improve the answers or the rules instead.</span></li>
+        </ol>
+      </div>
+      <figure class="fig">
+        <p class="fig-title">Example: pass rate for each kind of input <span class="illus">Illustration</span></p>
+        <p class="fig-note">The bar is 85%: the pass rate that the job needs. <span class="sw sq s2" aria-hidden="true"></span> Kinds below the bar need more examples.</p>
+        <div class="kinds">
+          <div class="kind-row"><span class="kind-name">Refund request<span class="kind-n">30 examples at start</span></span><span class="bar-track"><span class="bar-fill" style="width:90%"></span><span class="bar-cut" style="left:85%"></span><span class="cut-tag" style="left:85%">Bar 85%</span></span><span class="bar-val">90%</span><span class="kind-next">Enough</span></div>
+          <div class="kind-row"><span class="kind-name">Broken item<span class="kind-n">25 examples at start</span></span><span class="bar-track"><span class="bar-fill" style="width:88%"></span><span class="bar-cut" style="left:85%"></span></span><span class="bar-val">88%</span><span class="kind-next">Enough</span></div>
+          <div class="kind-row"><span class="kind-name">Late delivery<span class="kind-n">20 examples at start</span></span><span class="bar-track"><span class="bar-fill low" style="width:60%"></span><span class="bar-cut" style="left:85%"></span></span><span class="bar-val">60%</span><span class="kind-next">Add 20 examples</span></div>
+          <div class="kind-row"><span class="kind-name">Wrong item sent<span class="kind-n">10 examples at start</span></span><span class="bar-track"><span class="bar-fill low" style="width:40%"></span><span class="bar-cut" style="left:85%"></span></span><span class="bar-val">40%</span><span class="kind-next">Add 20 examples</span></div>
+        </div>
+      </figure>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <ul>
+          <li>Add examples only while the validation score rises.</li>
+          <li>The validation and test sets must cover every kind too.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== 8 ===== -->
+    <section class="decision" id="d8" aria-labelledby="d8-t">
+      <h2 id="d8-t"><span class="d-num">08</span>Choosing the training settings</h2>
+      <p class="oneline">Training shows the model your examples many times. After each batch of examples, it changes the model's weights a little. Weights are the numbers inside the model that decide what it writes.</p>
+      <div class="decide">
+        <p class="decide-tag">The decision</p>
+        <p class="decide-q">What does the model learn from, how fast and how long does it learn, and which saved copy do you keep?</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Settings</h3>
+        <div class="settings">
+          <div class="setting">
+            <h4>What the model learns from</h4>
+            <p class="setting-does">Decides which tokens of each example the model learns to write.</p>
+            <div class="setting-cols">
+              <div><span class="col-tag">Options and their effect</span><ul><li>Answer only: the model learns to write answers.</li><li>Whole text: it also learns the prompt.</li></ul></div>
+              <div><span class="col-tag">When to use what</span><ul><li>Use answer only for most jobs.</li><li>Try the whole text if your prompts are long, your answers are short, and you have few examples. Keep it only if the validation score rises.</li></ul></div>
+            </div>
+            <figure class="fig plain">
+              <p class="fig-title">Which tokens count for learning</p>
+              <p class="fig-note"><span class="tk learn">token</span> counts for learning. <span class="tk">token</span> does not count. Select an option to see the change.</p>
+              <div class="seg" role="group" aria-label="What the model learns from">
+                <button type="button" data-mask="answer" aria-pressed="true">Answer only</button>
+                <button type="button" data-mask="whole" aria-pressed="false">Whole text</button>
+              </div>
+              <div class="toks" id="toks"><span class="tok-tag">Prompt</span><span class="tk" data-part="p">Reply</span><span class="tk" data-part="p">to</span><span class="tk" data-part="p">the</span><span class="tk" data-part="p">customer</span><span class="tk" data-part="p">.</span><span class="tk" data-part="p">Offer</span><span class="tk" data-part="p">one</span><span class="tk" data-part="p">action</span><span class="tk" data-part="p">:</span><span class="tk" data-part="p">refund</span><span class="tk" data-part="p">,</span><span class="tk" data-part="p">replace</span><span class="tk" data-part="p">or</span><span class="tk" data-part="p">escalate</span><span class="tk" data-part="p">.</span><span class="tk" data-part="p">Email</span><span class="tk" data-part="p">:</span><span class="tk" data-part="p">My</span><span class="tk" data-part="p">lamp</span><span class="tk" data-part="p">arrived</span><span class="tk" data-part="p">broken</span><span class="tk" data-part="p">.</span><span class="tok-tag">Answer</span><span class="tk" data-part="a">Action</span><span class="tk" data-part="a">:</span><span class="tk" data-part="a">replace</span><span class="tk" data-part="a">.</span><span class="tk" data-part="a">Sorry</span><span class="tk" data-part="a">about</span><span class="tk" data-part="a">your</span><span class="tk" data-part="a">lamp</span><span class="tk" data-part="a">.</span><span class="tk" data-part="a">A</span><span class="tk" data-part="a">new</span><span class="tk" data-part="a">one</span><span class="tk" data-part="a">is</span><span class="tk" data-part="a">on</span><span class="tk" data-part="a">its</span><span class="tk" data-part="a">way</span><span class="tk" data-part="a">.</span><span class="tk" data-part="a">&lt;end&gt;</span></div>
+              <p class="sim-note" id="mask-note" aria-live="polite"></p>
+            </figure>
+          </div>
+          <div class="setting">
+            <h4>Learning rate</h4>
+            <p class="setting-does">Decides how much the weights change after each batch.</p>
+            <div class="setting-cols">
+              <div><span class="col-tag">Options and their effect</span><ul><li>A value from 0.00001 to 0.00005.</li><li>A higher rate learns faster, but it can break training.</li><li>A lower rate is more stable, but slower.</li></ul></div>
+              <div><span class="col-tag">When to use what</span><ul><li>Start at 0.00002 with a short warm-up.</li><li>Lower it if the loss jumps. Raise it if the score barely rises.</li><li>For how to tune it, see <a href="{{ '/playbooks/classification-model-decisions/' | relative_url }}#d5">“Learning rate” in the Classification Model Decisions playbook</a>. Use the start value here, not the one in that playbook. The way to tune is the same.</li></ul></div>
+            </div>
+          </div>
+          <div class="setting">
+            <h4>Epochs</h4>
+            <p class="setting-does">Decides how many times the model sees every example.</p>
+            <div class="setting-cols">
+              <div><span class="col-tag">Options and their effect</span><ul><li>More epochs make the answers follow your examples more closely and vary less.</li><li>Too many make the model copy its examples.</li></ul></div>
+              <div><span class="col-tag">When to use what</span><ul><li>Fewer than 1,000 examples: 5 to 10 epochs. Up to 100,000: 2 to 5. More than that: 1 to 2.</li><li>Add 1 or 2 if the score still rises at the last copy, or if the answers do not follow your rules closely enough.</li><li>Remove 1 or 2 if the answers become too alike.</li></ul></div>
+            </div>
+          </div>
+          <div class="setting">
+            <h4>Saved copy to keep</h4>
+            <p class="setting-does">Decides which copy of the model you use. The trainer saves copies during training.</p>
+            <div class="setting-cols">
+              <div><span class="col-tag">Options and their effect</span><ul><li>Last copy: simple, but it may have trained too long.</li><li>Lowest validation loss: easy, but the loss does not match answer quality.</li><li>Best answer score: matches your goal, but scoring takes time.</li></ul></div>
+              <div><span class="col-tag">When to use what</span><ul><li>Always use the best answer score.</li><li>Save a copy after each epoch, and score it with your scripts.</li><li>Keep only the best two or three copies, because each copy is large. Run the grader on those.</li></ul></div>
+            </div>
+          </div>
+        </div>
+        <p>Batch size works the same as in classification. For details, see <a href="{{ '/playbooks/classification-model-decisions/' | relative_url }}#d4">“Batch size” in the Classification Model Decisions playbook</a>.</p>
+      </div>
+      <div class="rule">
+        <p class="rule-tag">Rule</p>
+        <ul>
+          <li>Before a long run, print one training example as the model sees it. Check that only the answer and its end token count for learning, and that nothing is cut. Some tools learn from the whole text by default when the data is in chat format.</li>
+          <li>Change one setting at a time, and score again. If you change two settings together, you cannot tell which one helped.</li>
+          <li>Set the length limit above your longest example. If a few examples are still too long, drop them instead of cutting them. Some tools cut every example at 1,024 tokens by default.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== Troubleshooting ===== -->
+    <section class="decision" id="trouble" aria-labelledby="trouble-t">
+      <h2 id="trouble-t"><span class="d-num">+</span>Troubleshooting a run</h2>
+      <p class="oneline">If a run goes wrong, find what you see in the first column, and try the fix.</p>
+      <div class="tbl-wrap">
+        <table class="trouble">
+          <thead><tr><th scope="col">What you see</th><th scope="col">Likely cause</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>The model does not stop, or it repeats itself at the end.</td><td>The end token is wrong, or the model always picks the most likely token.</td><td>Use the end token and chat format of the starting model. Use the generation settings from the model card.</td></tr>
+            <tr><td>Answers stop in the middle.</td><td>The length limit cut the training answers, or the maximum answer length is too low.</td><td>Set the training length limit above your longest example. Set the maximum answer length above your longest good answer.</td></tr>
+            <tr><td>The model continues the prompt instead of answering, or it uses a strange format.</td><td>The format in use differs from the format in training.</td><td>Use the same chat format and prompt in training and in use.</td></tr>
+            <tr><td>Answers copy the training answers, and new inputs get worse.</td><td>The model trained for too many epochs.</td><td>Keep an earlier saved copy, or remove 1 or 2 epochs.</td></tr>
+            <tr><td>Answers fail for one kind of input.</td><td>There are too few examples of that kind.</td><td>Add examples of that kind.</td></tr>
+            <tr><td>Answers state facts that are not true.</td><td>The job needs facts that the model does not have.</td><td>Put the facts in the input. Remove training answers that use facts the input does not give.</td></tr>
+            <tr><td>The score is high, but the answers look bad when you read them.</td><td>The grader is wrong, or it favours long answers.</td><td>Check the grader against your own pass or fail labels again.</td></tr>
+            <tr><td>The loss jumps suddenly, or it shows NaN (not a number).</td><td>The learning rate is too high.</td><td>Divide the learning rate by 3.</td></tr>
+            <tr><td>The score does not change after training.</td><td>The model does not learn from what you expect, or the task is unclear.</td><td>Print one training example as the model sees it. Then check the task, the rules and the prompt.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+</div>
+
+<div id="view-cheat" role="tabpanel" aria-labelledby="tab-cheat" hidden>
+  <div class="wrap cheat">
+    <h2>Cheat sheet</h2>
+    <p class="prose">This table has one row for each decision. <b style="color:var(--accent)">Bold text in the accent colour</b> shows the start value or the first choice. Use the table when you set up a new project.</p>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead><tr><th scope="col">#</th><th scope="col">Decision</th><th scope="col">Question</th><th scope="col">Start with</th><th scope="col">Decide by</th><th scope="col">Rule</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><th scope="row">The job and the good answer</th><td>What must the model write, and what makes it good?</td><td>The <b class="def">most fixed answer form</b> that does the job, and <b class="def">full instructions</b> in the prompt</td><td>Write the rules, read real answers, and add a rule for each new reason. Put facts that the model cannot know in the input.</td><td>Use the same prompt and format in training and in use.</td></tr>
+          <tr><td class="num">2</td><th scope="row">Scoring the answers</th><td>How do you check each rule?</td><td>A <b class="def">script</b> where code can test the rule, a grader model where it cannot, and <b class="def">pass or fail</b> for each rule</td><td>Can code test the rule? Set your bar: the pass rate that the job needs.</td><td>Build the score before you train. Use the test set one time, at the end.</td></tr>
+          <tr><td class="num">3</td><th scope="row">The grader model</th><td>Can you trust the grader?</td><td>A <b class="def">strong model</b>, with <b class="def">one prompt for each rule</b></td><td>Mark at least 50 pass and 50 fail answers yourself. Check how many bad answers the grader catches and how many good answers it accepts.</td><td>Do not change the grader after you start to compare models.</td></tr>
+          <tr><td class="num">4</td><th scope="row">What to compare against</th><td>Which models do you compare?</td><td>Your starting model with your prompt, with examples added, a hosted model, and your fine-tuned model</td><td>Same inputs, rules and grader. Tune prompts on the validation set only. The gap must be larger than chance.</td><td>Score every row on the same test set, one time, at the end.</td></tr>
+          <tr><td class="num">5</td><th scope="row">The starting model</th><td>Which version and size, and should the model think?</td><td>The <b class="def">chat version</b> of the <b class="def">smallest model</b> that passes the checks</td><td>Check memory, language, length and licence. Score thinking on and off, and keep it on only if it raises the score by more than chance.</td><td>Use the same chat format, end token and thinking setting in training and in use.</td></tr>
+          <tr><td class="num">6</td><th scope="row">Who writes the answers</th><td>Who writes the answers, and which do you keep?</td><td><b class="def">Existing answers</b> that pass, then your own set, then a stronger model</td><td>Score every answer, and keep only those that pass. Read the terms of a model before it writes for you.</td><td>Keep your test inputs out of the training data.</td></tr>
+          <tr><td class="num">7</td><th scope="row">How many examples</th><td>How many examples, and which kinds?</td><td><b class="def">50 to 100</b> good examples that cover every kind</td><td>Add examples to the kinds that fail. Compare training on half of the data and on all of it.</td><td>Add examples only while the validation score rises.</td></tr>
+          <tr><td class="num">8</td><th scope="row">Training settings</th><td>What does the model learn from, how fast, how long, and which copy do you keep?</td><td><b class="def">Answer only</b>, a learning rate of <b class="def">0.00002</b> with a warm-up, epochs by data size, and the copy with the <b class="def">best answer score</b></td><td>Change one setting at a time, and score again.</td><td>Print one training example before a long run. Set the length limit above your longest example.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="view-glossary" role="tabpanel" aria-labelledby="tab-glossary" hidden>
+  <div class="wrap cheat">
+    <h2>Glossary</h2>
+    <p class="prose">This list explains the technical words on this page.</p>
+    <dl class="gloss">
+      <div><dt>Fine-tuning</dt><dd>More training for a model that already exists, so that it does one task well.</dd></div>
+      <div><dt>Instruction fine-tuning</dt><dd>Fine-tuning on examples of inputs and good answers, so that the model learns to follow instructions and write answers.</dd></div>
+      <div><dt>Example</dt><dd>One input and the answer that you want for it, for example a customer email and a good reply.</dd></div>
+      <div><dt>Prompt</dt><dd>The text that the model receives each time: your instructions, then the input.</dd></div>
+      <div><dt>Token</dt><dd>A piece of a word. A model reads and writes text one token at a time.</dd></div>
+      <div><dt>Answer form</dt><dd>The shape of an answer: free text, fixed parts, or a short answer.</dd></div>
+      <div><dt>Training set</dt><dd>The examples that the model learns from.</dd></div>
+      <div><dt>Validation set</dt><dd>Inputs that the model does not learn from. You use them to tune your choices.</dd></div>
+      <div><dt>Test set</dt><dd>Inputs that you use one time, at the end, to get an honest final score.</dd></div>
+      <div><dt>Score</dt><dd>The share of answers that pass all your rules.</dd></div>
+      <div><dt>Pass rate</dt><dd>The share of answers that pass one rule, or all rules.</dd></div>
+      <div><dt>Bar</dt><dd>The pass rate that the job needs before you can use the model.</dd></div>
+      <div><dt>Script</dt><dd>A short program that checks a rule, for example a word count.</dd></div>
+      <div><dt>Grader model</dt><dd>A second AI model that reads an answer and says if it passes a rule.</dd></div>
+      <div><dt>Reference answer</dt><dd>A correct answer that someone wrote in advance, to compare with the model's answer.</dd></div>
+      <div><dt>Generation settings</dt><dd>The settings that control how a model picks each token when it writes, for example the temperature.</dd></div>
+      <div><dt>Temperature</dt><dd>A setting that controls how random the choice of each token is. At 0, the model always picks the most likely token.</dd></div>
+      <div><dt>Maximum length</dt><dd>The largest number of tokens that the model can write in one answer.</dd></div>
+      <div><dt>Model card</dt><dd>The page where the model maker describes the model and its recommended settings.</dd></div>
+      <div><dt>Starting model</dt><dd>The trained model that you fine-tune.</dd></div>
+      <div><dt>Hosted model</dt><dd>A large model that a company runs for you and sells access to.</dd></div>
+      <div><dt>Base version</dt><dd>A model with only its first training. It can continue text, but it does not follow instructions. In the classification playbooks, “base model” means the starting model.</dd></div>
+      <div><dt>Chat version</dt><dd>A model with extra training to follow instructions. It is also called the instruct version.</dd></div>
+      <div><dt>Thinking</dt><dd>Reasoning that a model writes out before its final answer.</dd></div>
+      <div><dt>Chat format</dt><dd>The special text that marks who speaks, the user or the model, in each part of a conversation.</dd></div>
+      <div><dt>End token</dt><dd>A special token that tells the model to stop writing.</dd></div>
+      <div><dt>Weights</dt><dd>The numbers inside the model that decide what it writes. Training changes the weights.</dd></div>
+      <div><dt>Batch</dt><dd>A small group of examples. The model changes its weights after each batch.</dd></div>
+      <div><dt>Loss</dt><dd>A number that shows how far the model's output is from the training answer. Lower is better.</dd></div>
+      <div><dt>Validation loss</dt><dd>The loss on the validation set. It does not always match the quality of the answers.</dd></div>
+      <div><dt>Learning rate</dt><dd>How much the weights change after each batch.</dd></div>
+      <div><dt>Warm-up</dt><dd>A short period at the start of training, when the learning rate starts near zero and rises to its set value.</dd></div>
+      <div><dt>Epoch</dt><dd>One pass over all the training examples.</dd></div>
+      <div><dt>Saved copy</dt><dd>A copy of the model that the trainer saves during training. It is also called a checkpoint.</dd></div>
+      <div><dt>Length limit</dt><dd>The largest number of tokens in one training example. Some tools cut longer examples.</dd></div>
+      <div><dt>Context limit</dt><dd>The largest number of tokens that a model can read at one time.</dd></div>
+      <div><dt>LoRA</dt><dd>A method that trains a small set of added weights and leaves the original weights unchanged. This playbook does not cover it.</dd></div>
+    </dl>
+  </div>
+</div>
+
+<footer class="wrap">
+  <p>Parts marked “Illustration” use made-up numbers.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(tag, attrs, text, parent) { var e = svg(tag, attrs, parent); e.textContent = text; return e; }
+  function say(el, kind, text) {
+    el.textContent = "";
+    var ic = document.createElement("span");
+    ic.className = "ic " + kind;
+    ic.textContent = kind === "good" ? "✓" : kind === "bad" ? "✕" : "!";
+    var b = document.createElement("span");
+    b.textContent = text;
+    el.appendChild(ic); el.appendChild(b);
+  }
+  function press(list, el) { list.forEach(function (o) { o.setAttribute("aria-pressed", String(o === el)); }); }
+
+  /* ---------- Views and navigation ---------- */
+  var tabs = $$("[data-view]");
+  var HASH = { learn: "#learn", cheat: "#cheatsheet", glossary: "#glossary" };
+  function showView(v) {
+    $("#view-learn").hidden = v !== "learn";
+    $("#view-cheat").hidden = v !== "cheat";
+    $("#view-glossary").hidden = v !== "glossary";
+    $("#jump").hidden = v !== "learn";
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t.getAttribute("data-view") === v)); });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var v = t.getAttribute("data-view");
+      showView(v);
+      try { history.replaceState(null, "", HASH[v]); } catch (e) {}
+      $("#views").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    });
+  });
+  function fromHash() { showView(location.hash === "#cheatsheet" ? "cheat" : location.hash === "#glossary" ? "glossary" : "learn"); }
+  fromHash();
+  window.addEventListener("hashchange", fromHash);
+
+  function goTo(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    showView("learn");
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+  $$("a[data-nav]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      goTo(a.getAttribute("href").slice(1));
+    });
+  });
+  var jump = $("#jump");
+  jump.addEventListener("change", function () { goTo(jump.value); });
+
+  var railLinks = {};
+  $$(".rail a").forEach(function (a) { railLinks[a.getAttribute("href").slice(1)] = a; });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        Object.keys(railLinks).forEach(function (k) { railLinks[k].classList.remove("active"); });
+        var a = railLinks[en.target.id];
+        if (a) a.classList.add("active");
+        if (jump.querySelector('option[value="' + en.target.id + '"]')) jump.value = en.target.id;
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    $$("section.decision").forEach(function (s) { io.observe(s); });
+  }
+
+  /* ---------- 1. Answer forms ---------- */
+  (function () {
+    var btns = $$("[data-form]");
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        press(btns, b);
+        ["free", "fixed", "short"].forEach(function (k) { $("#form-" + k).hidden = k !== b.getAttribute("data-form"); });
+      });
+    });
+  })();
+
+  /* ---------- 2. Temperature ---------- */
+  (function () {
+    var TOKENS = ["tomorrow", "soon", "on Friday", "today", "late"];
+    var BASE = [0.50, 0.22, 0.14, 0.09, 0.05];
+    var host = $("#temp-bars"), input = $("#temp"), out = $("#temp-out"), note = $("#temp-note");
+    var fills = [], vals = [];
+    TOKENS.forEach(function (t) {
+      var row = document.createElement("div"); row.className = "tp-row";
+      var a = document.createElement("span"); a.className = "tok"; a.textContent = "“" + t + "”";
+      var tr = document.createElement("span"); tr.className = "bar-track";
+      var f = document.createElement("span"); f.className = "bar-fill"; tr.appendChild(f);
+      var v = document.createElement("span"); v.className = "bar-val";
+      row.appendChild(a); row.appendChild(tr); row.appendChild(v); host.appendChild(row);
+      fills.push(f); vals.push(v);
+    });
+    function update() {
+      var T = +input.value, q;
+      out.textContent = T.toFixed(1);
+      if (T === 0) { q = BASE.map(function (p, i) { return i === 0 ? 1 : 0; }); }
+      else {
+        var w = BASE.map(function (p) { return Math.pow(p, 1 / T); });
+        var s = w.reduce(function (x, y) { return x + y; }, 0);
+        q = w.map(function (x) { return x / s; });
+      }
+      q.forEach(function (p, i) { fills[i].style.width = (p * 100) + "%"; vals[i].textContent = Math.round(p * 100) + "%"; });
+      if (T === 0) say(note, "warn", "The model always picks “tomorrow”. Every run gives the same answer, and some models then repeat themselves.");
+      else if (T < 0.5) say(note, "good", "Most of the chance goes to the most likely token. Answers change little between runs.");
+      else if (T <= 1) say(note, "good", "The chance spreads over a few likely tokens. Answers vary a little between runs.");
+      else say(note, "warn", "The chance spreads over many tokens, so answers vary more between runs, and unlikely tokens appear more often.");
+    }
+    input.addEventListener("input", update);
+    update();
+  })();
+
+  /* ---------- 4. Is the gap a win? ---------- */
+  (function () {
+    var NS_IN = [50, 100, 200, 400, 800];
+    var ROWS = [
+      { name: "Starting model + prompt", v: 52, cls: "n" },
+      { name: "Starting model + examples", v: 61, cls: "n" },
+      { name: "Hosted model", v: 78, cls: "host" },
+      { name: "Your fine-tuned model", v: 84, cls: "ft" }
+    ];
+    var host = $("#win-chart"), input = $("#win-n"), out = $("#win-n-out"), verdict = $("#win-verdict");
+    var whiskers = ROWS.map(function (r) {
+      var row = document.createElement("div"); row.className = "win-row";
+      var name = document.createElement("span"); name.className = "win-name"; name.textContent = r.name;
+      var tr = document.createElement("span"); tr.className = "win-track";
+      var f = document.createElement("span"); f.className = "win-fill " + r.cls; f.style.width = r.v + "%";
+      var w = document.createElement("span"); w.className = "whisker";
+      tr.appendChild(f); tr.appendChild(w);
+      var v = document.createElement("span"); v.className = "bar-val"; v.textContent = r.v + "%";
+      row.appendChild(name); row.appendChild(tr); row.appendChild(v); host.appendChild(row);
+      return w;
+    });
+    function draw() {
+      var n = NS_IN[+input.value], e = 100 / Math.sqrt(n);
+      out.textContent = String(n);
+      ROWS.forEach(function (r, i) {
+        var lo = Math.max(0, r.v - e), hi = Math.min(100, r.v + e);
+        whiskers[i].style.left = lo + "%";
+        whiskers[i].style.width = (hi - lo) + "%";
+      });
+      var gap = ROWS[3].v - ROWS[2].v, er = Math.round(e * 10) / 10;
+      if (gap > e) say(verdict, "good", "The gap to the hosted model is " + gap + " points. Chance alone moves a score by about " + er + " points. You can call it a win.");
+      else say(verdict, "bad", "The gap to the hosted model is " + gap + " points. Chance alone moves a score by about " + er + " points. Do not call it a win.");
+    }
+    input.addEventListener("input", draw);
+    draw();
+  })();
+
+  /* ---------- 8. Which tokens count for learning ---------- */
+  (function () {
+    var btns = $$("[data-mask]"), toks = $$("#toks .tk"), note = $("#mask-note");
+    function set(mode) {
+      var n = 0;
+      toks.forEach(function (t) {
+        var on = mode === "whole" || t.getAttribute("data-part") === "a";
+        t.classList.toggle("learn", on); if (on) n++;
+      });
+      note.textContent = n + " of " + toks.length + " tokens count for learning." +
+        (mode === "answer" ? " The model learns to write the answer and the end token." : " The model also learns to write the prompt.");
+    }
+    btns.forEach(function (b) { b.addEventListener("click", function () { press(btns, b); set(b.getAttribute("data-mask")); }); });
+    set("answer");
+  })();
+})();
+</script>

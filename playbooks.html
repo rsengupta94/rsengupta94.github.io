@@ -16,10 +16,10 @@ permalink: /playbooks/
   {% include coming-soon.html %}
   {%- else %}
   {%- comment -%}
-    One block per series, parts in order under the series name. The row drops
-    the "<series>: " prefix from the title, since the heading above already says
-    it. Playbooks outside a series form a block with no heading, newest first.
-    group_by gives those an empty name.
+    One block per series, parts in order under the series name. The row shows
+    the title as written; `part` only sets the order. Playbooks outside a series
+    form a block with no heading, newest first. group_by gives those an empty
+    name.
   {%- endcomment %}
   {%- assign groups = site.playbooks | group_by: "series" %}
   {%- for g in groups %}
@@ -31,12 +31,11 @@ permalink: /playbooks/
   {%- endif %}
   <div class="art-list">
     {%- for p in items %}
-    {%- assign series_prefix = p.series | append: ": " %}
     <a class="art-item" href="{{ p.url | relative_url }}">
       <span class="art-date">{{ p.date | date: "%b %Y" }}</span>
       <span class="art-main">
         <span class="art-title">
-          {%- if p.series %}Part {{ p.part }} · {{ p.title | remove_first: series_prefix }}{% else %}{{ p.title }}{% endif -%}
+          {{- p.title -}}
         </span>
         <span class="art-summary">{{ p.description | strip_newlines }}</span>
       </span>
