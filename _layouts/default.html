@@ -56,11 +56,7 @@
   <meta name="robots" content="noindex">
   {%- endif %}
 
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23dd2b0f'/><text x='50' y='72' font-family='sans-serif' font-size='64' font-weight='800' fill='%23f3f2f2' text-anchor='middle'>R</text></svg>">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='%238c2d19'/><text x='50' y='70' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='56' font-weight='600' fill='%23fdf9f7' text-anchor='middle'>R</text></svg>">
 
   {%- comment -%}
     ?v= is the build timestamp, so every deploy busts browser-cached CSS
@@ -72,17 +68,6 @@
   <link rel="stylesheet" href="{{ '/css/site.css' | relative_url }}?v={{ css_v }}">
 </head>
 <body>
-<script>
-  /* Set the theme before first paint so a dark-mode reload doesn't flash light. */
-  (function () {
-    try {
-      document.body.dataset.pfTheme =
-        localStorage.getItem('pf-theme') === 'dark' ? 'dark' : 'light';
-    } catch (e) {
-      document.body.dataset.pfTheme = 'light';
-    }
-  })();
-</script>
 
 <a class="skip-link" href="#main">Skip to content</a>
 

@@ -7,22 +7,18 @@ description: >-
   Decision levers for a typical instruction finetuning job
 tag: "Fine-Tuning"
 ---
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <style>/* Layout: the same frame as the classification playbooks. A sticky rail lists the eight decisions in their four groups; one reading column holds a section per decision. Phones get a jump menu. Blue (s1) marks what the model learns from and the fine-tuned model; orange (s2) marks the comparison model and the items that need work. */
 .playbook {
-  /* Core theme: the portfolio's palette (css/modernist.css). ink-2 and ink-3 are
-     its text colour mixed into the page at 85% and 68%. */
-  --paper: #f3f2f2;
-  --card: #eae9e9;
-  --ink: #201e1d;
-  --ink-2: #403e3d;
-  --ink-3: #646261;
-  --rule: color-mix(in srgb, #201e1d 40%, transparent);
-  --accent: #dd2b0f;
-  --accent-soft: #fff2ef;
-  --accent-on-soft: #dd2b0f;
+  /* Core theme: the portfolio's warm cream + terracotta palette (css/modernist.css). */
+  --paper: #fdf9f7;
+  --card: #ffffff;
+  --ink: #1f1a18;
+  --ink-2: #574e4a;
+  --ink-3: #7c716c;
+  --rule: #eadfd9;
+  --accent: #8c2d19;
+  --accent-soft: #f8eae5;
+  --accent-on-soft: #8c2d19;
   --on-accent: #ffffff;
   --hl: #ffe45c;
   --mark: #ffe45c;
@@ -34,8 +30,8 @@ tag: "Fine-Tuning"
   --good: #0e8a3e;
   --bad: #c9372f;
   --warn: #9a5a00;
-  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Archivo", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --step--2: 0.75rem;
   --step--1: 0.875rem;
@@ -44,16 +40,8 @@ tag: "Fine-Tuning"
   --step-2: 1.375rem;
   --step-3: 1.75rem;
   --step-4: clamp(1.875rem, 4.2vw, 2.5rem);
-  --radius: 0;
+  --radius: 10px;
   --bar-h: 58px;
-}
-
-body[data-pf-theme="dark"] .playbook {
-  --paper: #1c1a19; --card: #282525; --ink: #f3f2f2; --ink-2: #d3d2d1; --ink-3: #aeadad; --rule: color-mix(in srgb, #f3f2f2 38%, transparent);
-  --accent: #ec3013; --accent-soft: #402623; --accent-on-soft: #ff6a4d; --on-accent: #ffffff; --hl: #5f5212; --mark: #f2d54a; --mark-ink: #141821;
-  --s1: #3987e5; --s2: #d95926; --on-s1: #0e1014; --on-s2: #0e1014;
-  --good: #4cc27a; --bad: #f0736b; --warn: #e3a541;
-  color-scheme: dark;
 }
 
 /* Inside the site layout: undo the site's heading defaults so the page's own

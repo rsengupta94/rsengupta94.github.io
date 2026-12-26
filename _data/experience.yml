@@ -1,2 +1,32 @@
-# Roles shown on /experience/. Empty until real entries land.
+# Roles shown on /experience/. Newest first.
 # Shape and guidance: _templates/experience.yml
+
+- company: "Coursera"
+  logo: "/assets/logo-coursera.svg"
+  title: "Senior Tech Innovation Strategist"
+  years: "2025 – present"
+  summary: >-
+    Solutioning Applied AI products in broad areas of review, optimisation,
+    diagnosis, and search. Piloting Coursera's FDE motion.
+
+- company: "D. E. Shaw & Co"
+  logo: "/assets/logo-deshaw.png"
+  title: "Senior Specialist"
+  years: "2023 – 2025"
+  summary: >-
+    AI transformation strategy and design of AI led workflows, pilot products
+
+- company: "Amazon"
+  logo: "/assets/logo-amazon.png"
+  title: "Business Partner - CS Ops"
+  years: "2022 – 2023"
+  summary: >-
+    Manage CS Ops KPI improvement mechanisms and initiatives
+
+- company: "PwC"
+  logo: "/assets/logo-pwc-ink.png"
+  title: "Consultant"
+  years: "2017 – 2019, 2021 – 2022"
+  summary: >-
+    Plethora of roles - Revenue Growth Analytics Product Manager, Digital
+    Transformation Projects, Cybersecurity Analyst
