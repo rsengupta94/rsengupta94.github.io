@@ -1,6 +1,16 @@
 # Experiments shown on /experiments/. Order here is page order — numerals are
 # generated from list position. Shape and guidance: _templates/experiments.yml
 
+- title: "Classification Finetuning of 0.6B model"
+  summary: >-
+    A Qwen 0.6B model finetuned to classify relevant UK HRCS health categories
+    for research grant applications. Finetuned model outperforms Sonnet 5.5,
+    which was given prompt plus examples.
+  tags: [Fine-Tuning]
+  links:
+    - { label: Model Card, href: "https://huggingface.co/rsg07/qwen3-0.6b-hrcs-health-categories" }
+    - { label: Repository, href: "https://github.com/rsengupta94/qwen3-0.6b-classification-finetuning" }
+
 - title: "reasoning_verifier"
   summary: >-
     Eval harness for local reasoning models. Point a small YAML at any HF reasoning
