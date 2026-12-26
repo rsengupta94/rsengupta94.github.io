@@ -11,16 +11,16 @@
     - { label: Model Card, href: "https://huggingface.co/rsg07/qwen3-0.6b-hrcs-health-categories" }
     - { label: Repository, href: "https://github.com/rsengupta94/qwen3-0.6b-classification-finetuning" }
 
-- title: "reasoning_verifier"
+- title: "Reasoning Verifier"
   summary: >-
-    Eval harness for local reasoning models. Point a small YAML at any HF reasoning
-    dataset, get accuracy numbers that you can verify.
+    Eval harness for local models. Run evals with auditable results on your
+    model for any HuggingFace reasoning dataset through a YAML config file.
   tags: [Python, Evals]
   links:
     - { label: Repository, href: "https://github.com/rsengupta94/reasoning_verifier" }
     - { label: Write-up,   href: "/articles/reasoning-eval-harness/" }
 
-- title: "learning-os-beta"
+- title: "Learning OS"
   summary: >-
     Demo application of an Agent Skills based tool. Used for rapidly upskilling on
     Applied AI concepts, suitable for Product Builders who wants to learn, understand
