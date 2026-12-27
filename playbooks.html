@@ -16,19 +16,16 @@ permalink: /playbooks/
   {% include coming-soon.html %}
   {%- else %}
   {%- comment -%}
-    One block per series, parts in order under the series name. The row shows
-    the title as written; `part` only sets the order. Playbooks outside a series
-    form a block with no heading, newest first. group_by gives those an empty
-    name.
+    One block per series, newest first under the series name. Playbooks outside
+    a series form a block with no heading, newest first. group_by gives those an
+    empty name.
   {%- endcomment %}
   {%- assign groups = site.playbooks | group_by: "series" %}
   {%- for g in groups %}
   {%- if g.name != "" %}
   <h2 class="series-name">{{ g.name }}</h2>
-  {%- assign items = g.items | sort: "part" %}
-  {%- else %}
-  {%- assign items = g.items | sort: "date" | reverse %}
   {%- endif %}
+  {%- assign items = g.items | sort: "date" | reverse %}
   <div class="art-list">
     {%- for p in items %}
     <a class="art-item" href="{{ p.url | relative_url }}">

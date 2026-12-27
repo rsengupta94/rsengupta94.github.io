@@ -438,10 +438,25 @@ tag: "Fine-Tuning"
   .playbook .win-row .win-name { grid-column: 1 / -1; }
 }
 
-/* Portfolio theme: square corners on cards, boxes and controls, as on the rest
-   of the site. Data marks inside figures (dots, swatches, bars, example tokens,
-   label chips) and the round number markers keep their shape. */
-.playbook .tab, .playbook .jump, .playbook .rail a, .playbook .illus, .playbook .opts li, .playbook .seg, .playbook .seg button, .playbook .btn, .playbook .control select, .playbook .tile, .playbook .two div, .playbook .steps li, .playbook .node, .playbook .ft-box, .playbook .rules-list li, .playbook .run-loop, .playbook .fig-note, .playbook .mail, .playbook .part, .playbook .chk, .playbook :focus-visible { border-radius: 0; }
+/* Portfolio theme: match the site's warm cream + terracotta palette, rounded
+   pill controls, soft elevated surfaces, and clean medium-weight typography. */
+.playbook { --radius: 14px; }
+.playbook .pb-hero h1, .playbook .decision h2, .playbook .cheat h2, .playbook .part-title { font-stretch: normal; font-weight: 500; letter-spacing: -0.025em; }
+.playbook .series, .playbook .big, .playbook .tile .t-val, .playbook .rate-val { font-stretch: normal; font-weight: 500; letter-spacing: -0.02em; }
+.playbook .bar { background: rgba(253, 249, 247, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.playbook .tab { font-weight: 500; border-radius: 999px; transition: color .2s ease, background .2s ease, border-color .2s ease; }
+.playbook .tab:hover { color: var(--ink); background: rgba(140, 45, 25, 0.05); }
+.playbook .tab[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); border-color: #ecd3ca; }
+.playbook .jump { border-radius: 999px; padding: 6px 14px; }
+.playbook .rail a { border-radius: 10px; padding: 6px 10px; transition: color .2s ease, background .2s ease; }
+.playbook .rail a:hover { color: var(--ink); background: rgba(140, 45, 25, 0.05); }
+.playbook .rail a.active { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px #ecd3ca; font-weight: 500; }
+.playbook .fig, .playbook .opts li, .playbook .two div, .playbook .rules-list li, .playbook .run, .playbook .matrix-wrap, .playbook .decide { box-shadow: 0 1px 2px rgba(31, 26, 24, 0.04), 0 4px 12px rgba(31, 26, 24, 0.03); }
+.playbook .seg button { font-weight: 500; transition: color .2s ease, background .2s ease; }
+.playbook .seg button[aria-pressed="true"] { color: var(--accent); background: var(--card); box-shadow: 0 1px 2px rgba(31, 26, 24, 0.06), 0 0 0 1px var(--rule); }
+.playbook .btn { font-weight: 500; background: var(--accent); border-color: var(--accent); color: #ffffff; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+.playbook .btn:hover { background: #722312; border-color: #722312; opacity: 1; }
+.playbook .btn:active { transform: scale(0.97); }
 </style>
 
 <header class="pb-hero wrap">
